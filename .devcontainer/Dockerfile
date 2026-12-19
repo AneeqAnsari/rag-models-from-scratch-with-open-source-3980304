@@ -81,6 +81,8 @@ ENV PGDATA=/var/lib/postgresql/14/main
 # Clean up
 RUN rm -rf /var/lib/apt/lists/*
 
+RUN apt-get update && apt-get install -y zstd && rm -rf /var/lib/apt/lists/*
+
 # Install Ollama (system-level daemon)
 RUN curl -fsSL https://ollama.com/install.sh -o install-ollama.sh && \
     bash install-ollama.sh && \
@@ -104,8 +106,16 @@ USER $USERNAME
 WORKDIR /home/$USERNAME
 
 # Install Python packages
-RUN pip3 install --upgrade pip && \
-    pip3 install ollama sentence-transformers nltk sqlalchemy pgvector psycopg2-binary wikipedia
+# RUN pip3 install --upgrade pip && \
+#     pip3 install ollama sentence-transformers nltk sqlalchemy pgvector psycopg2-binary wikipedia
+
+# Install Python packages
+RUN python3 -m pip install --upgrade pip
+
+# CPU-only PyTorch (skips the multi-GB CUDA libraries)
+RUN python3 -m pip install --no-cache-dir --retries 10 --timeout 60 --resume-retries 10 torch --index-url https://download.pytorch.org/whl/cpu
+
+RUN python3 -m pip install --no-cache-dir --retries 10 --timeout 60 --resume-retries 10 ollama sentence-transformers nltk sqlalchemy pgvector psycopg2-binary wikipedia
 
 # Expose PostgreSQL default port
 EXPOSE 5432
